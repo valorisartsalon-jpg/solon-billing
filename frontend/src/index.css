@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+/* ==========================================
+   Solon Billing - Global CSS Variables
+   ========================================== */
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-muted: var(--muted);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --radius-xl: var(--radius);
+}
+
+:root {
+  --background: #f4f5f2;
+  --foreground: #18181b;
+  --muted: #71717a;
+  --card: #ffffff;
+  --border: #e2e4de;
+  --primary: #18181b;
+  --primary-hover: #27272a;
+  --success: #15803d;
+  --warning: #a16207;
+  --error: #b91c1c;
+  --chart-1: #18181b;
+  --chart-2: #52525b;
+  --chart-3: #a1a1aa;
+  --radius: 16px;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --muted: #a1a1aa;
+  --card: #18181b;
+  --border: #2f2f32;
+  --primary: #fafafa;
+  --primary-hover: #e4e4e7;
+  --success: #22c55e;
+  --warning: #eab308;
+  --error: #ef4444;
+  --chart-1: #fafafa;
+  --chart-2: #a1a1aa;
+  --chart-3: #52525b;
+}
+
+@layer base {
+  html {
+    background: var(--background);
+  }
+
+  body {
+    @apply bg-background text-foreground transition-colors duration-200;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    min-width: 320px;
+    background-image:
+      radial-gradient(circle at 80% 0%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 34%),
+      linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--foreground) 2%, transparent) 100%);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  select {
+    appearance: none;
+    padding-right: 2.75rem !important;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+      linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position:
+      calc(100% - 19px) calc(50% - 2px),
+      calc(100% - 14px) calc(50% - 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+
+  select option {
+    background: var(--card);
+    color: var(--foreground);
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .premium-card {
+    border: 1px solid var(--border);
+    background: var(--card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.035);
+  }
+
+  .dark .premium-card {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 42px rgb(0 0 0 / 0.18);
+  }
+
+  .premium-input {
+    border: 1px solid var(--border);
+    background: var(--background);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  }
+
+  .premium-input:hover {
+    border-color: color-mix(in srgb, var(--foreground) 38%, var(--border));
+  }
+
+  .premium-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+
+  .rounded-2xl.border-border.bg-card,
+  .rounded-xl.border-border.bg-card {
+    border-color: var(--border);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.035), 0 14px 36px rgb(0 0 0 / 0.035);
+  }
+
+  .dark .rounded-2xl.border-border.bg-card,
+  .dark .rounded-xl.border-border.bg-card {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 18px 44px rgb(0 0 0 / 0.2);
+  }
+
+  .btn-primary {
+    @apply bg-primary text-white px-4 py-2 rounded-xl hover:opacity-90 transition-all font-medium;
+  }
+
+  .btn-secondary {
+    @apply bg-border text-foreground px-4 py-2 rounded-xl hover:opacity-90 transition-all font-medium;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-primary px-4 py-2 rounded-xl hover:bg-primary/10 transition-all font-medium;
+  }
+}
+
+.dark .bg-primary {
+  color: #18181b !important;
+}
+
+.dark .text-primary {
+  color: #fafafa !important;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  .rounded-2xl {
+    border-radius: 16px;
+  }
+}

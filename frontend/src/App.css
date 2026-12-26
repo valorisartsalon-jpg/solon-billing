@@ -1,0 +1,2 @@
+/* App.css - Re-exports global styles from index.css */
+@import './index.css';
