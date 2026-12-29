@@ -11,7 +11,11 @@ const emptyForm = {
   gst_number: '',
   plan: 'basic',
   status: 'active',
-  last_visit_at: ''
+  last_visit_at: '',
+  customer_type: 'adult',
+  gender: '',
+  parent_name: '',
+  audience_type: 'all'
 };
 
 const CustomerDetails = ({ session, navigationContext }) => {
@@ -69,7 +73,11 @@ const CustomerDetails = ({ session, navigationContext }) => {
       gst_number: customer.gst_number || '',
       plan: customer.plan || 'basic',
       status: customer.status || 'active',
-      last_visit_at: customer.last_visit_at ? customer.last_visit_at.slice(0, 10) : ''
+      last_visit_at: customer.last_visit_at ? customer.last_visit_at.slice(0, 10) : '',
+      customer_type: customer.customer_type || 'adult',
+      gender: customer.gender || '',
+      parent_name: customer.parent_name || '',
+      audience_type: customer.audience_type || 'all'
     });
     setShowForm(true);
     scrollToTop();
@@ -94,6 +102,16 @@ const CustomerDetails = ({ session, navigationContext }) => {
         gst_number: form.gst_number.trim() || null,
         plan: form.plan,
         status: form.status,
+        customer_type: form.customer_type,
+        gender: form.customer_type === 'adult' && form.gender ? form.gender : null,
+        parent_name: form.customer_type === 'kid' ? form.parent_name.trim() || null : null,
+        audience_type: form.customer_type === 'kid'
+          ? 'kids'
+          : form.gender === 'female'
+            ? 'women'
+            : form.gender === 'male'
+              ? 'men'
+              : 'all',
         last_visit_at: form.last_visit_at
           ? istInputToIso(`${form.last_visit_at}T12:00`)
           : null
@@ -184,6 +202,12 @@ const CustomerDetails = ({ session, navigationContext }) => {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label><span className="mb-2 block text-sm font-medium">Name</span><input value={form.name} onChange={(event) => update('name', event.target.value)} required className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
             <label><span className="mb-2 block text-sm font-medium">Phone</span><input value={form.phone} onChange={(event) => update('phone', event.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
+            <label><span className="mb-2 block text-sm font-medium">Profile type</span><CustomSelect value={form.customer_type} onChange={(value) => update('customer_type', value)} options={[{ value: 'adult', label: 'Adult' }, { value: 'kid', label: 'Kid / Child' }]} /></label>
+            {form.customer_type === 'adult' ? (
+              <label><span className="mb-2 block text-sm font-medium">Gender</span><CustomSelect value={form.gender} onChange={(value) => update('gender', value)} placeholder="Select gender" options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }, { value: 'other', label: 'Other / Not specified' }]} /></label>
+            ) : (
+              <label><span className="mb-2 block text-sm font-medium">Parent name</span><input value={form.parent_name} onChange={(event) => update('parent_name', event.target.value)} required className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
+            )}
             <label className="sm:col-span-2"><span className="mb-2 block text-sm font-medium">Address</span><input value={form.address} onChange={(event) => update('address', event.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
             <label><span className="mb-2 block text-sm font-medium">GST number</span><input value={form.gst_number} onChange={(event) => update('gst_number', event.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
             <label><span className="mb-2 block text-sm font-medium">Plan</span><CustomSelect value={form.plan} onChange={(value) => update('plan', value)} options={[{ value: 'basic', label: 'Basic' }, { value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }]} /></label>

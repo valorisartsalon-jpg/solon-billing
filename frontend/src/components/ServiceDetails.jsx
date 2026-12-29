@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import CustomSelect from './CustomSelect';
 import { downloadExcel, formatDateTime, formatINR, getErrorMessage, scrollToTop } from '../utils/salon';
 
 const emptyForm = {
@@ -10,7 +11,8 @@ const emptyForm = {
   description: '',
   is_combo: false,
   combo_service_ids: [],
-  active: true
+  active: true,
+  audience_type: 'all'
 };
 
 const ServiceDetails = ({ session, navigationContext }) => {
@@ -75,7 +77,8 @@ const ServiceDetails = ({ session, navigationContext }) => {
       description: service.description || '',
       is_combo: Boolean(service.is_combo),
       combo_service_ids: service.combo_service_ids || [],
-      active: service.active !== false
+      active: service.active !== false,
+      audience_type: service.audience_type || 'all'
     });
     setShowForm(true);
     scrollToTop();
@@ -86,6 +89,17 @@ const ServiceDetails = ({ session, navigationContext }) => {
     setSaving(true);
     setError('');
     try {
+      if (form.is_combo) {
+        const invalidMember = services.find((service) =>
+          form.combo_service_ids.includes(service.id)
+          && form.audience_type !== 'all'
+          && service.audience_type !== 'all'
+          && service.audience_type !== form.audience_type
+        );
+        if (invalidMember) {
+          throw new Error(`${invalidMember.name} is for ${invalidMember.audience_type}. A ${form.audience_type} combo can include only ${form.audience_type} or All services.`);
+        }
+      }
       const payload = {
         name: form.name.trim(),
         category: form.category.trim() || 'General',
@@ -94,7 +108,8 @@ const ServiceDetails = ({ session, navigationContext }) => {
         description: form.description.trim() || null,
         is_combo: form.is_combo,
         combo_service_ids: form.is_combo ? form.combo_service_ids : [],
-        active: form.active
+        active: form.active,
+        audience_type: form.audience_type
       };
       if (editingId) {
         const { error: queryError } = await supabase
@@ -190,6 +205,7 @@ const ServiceDetails = ({ session, navigationContext }) => {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label><span className="mb-2 block text-sm font-medium">Service name</span><input value={form.name} onChange={(event) => update('name', event.target.value)} required className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
             <label><span className="mb-2 block text-sm font-medium">Category</span><input value={form.category} onChange={(event) => update('category', event.target.value)} required className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
+            <label><span className="mb-2 block text-sm font-medium">Audience</span><CustomSelect value={form.audience_type} onChange={(value) => update('audience_type', value)} options={[{ value: 'all', label: 'All' }, { value: 'men', label: 'Men' }, { value: 'women', label: 'Women' }, { value: 'kids', label: 'Kids' }]} /></label>
             <label><span className="mb-2 block text-sm font-medium">Price (₹)</span><input type="number" min="0" step="0.01" value={form.price} onChange={(event) => update('price', event.target.value)} required className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
             <label className="sm:col-span-2"><span className="mb-2 block text-sm font-medium">Description</span><input value={form.description} onChange={(event) => update('description', event.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" /></label>
             <label className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-sm"><input type="checkbox" checked={form.is_combo} onChange={(event) => update('is_combo', event.target.checked)} /> Combo offer</label>
@@ -199,7 +215,14 @@ const ServiceDetails = ({ session, navigationContext }) => {
             <div className="mt-5 rounded-xl border border-border p-4">
               <p className="mb-3 text-sm font-medium">Included services</p>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {services.filter((service) => service.id !== editingId).map((service) => (
+                {services
+                  .filter((service) => service.id !== editingId)
+                  .filter((service) =>
+                    form.audience_type === 'all'
+                    || service.audience_type === 'all'
+                    || service.audience_type === form.audience_type
+                  )
+                  .map((service) => (
                   <label key={service.id} className="flex items-center gap-2 rounded-lg bg-background px-3 py-2 text-sm">
                     <input type="checkbox" checked={form.combo_service_ids.includes(service.id)} onChange={() => toggleComboService(service.id)} />
                     {service.name}

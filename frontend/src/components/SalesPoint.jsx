@@ -16,6 +16,9 @@ const emptyForm = {
   customerId: '',
   customerName: '',
   customerPhone: '',
+  customerType: 'adult',
+  customerGender: '',
+  customerParentName: '',
   itemType: 'service',
   serviceId: '',
   productId: '',
@@ -60,6 +63,20 @@ const SalesPoint = ({ session, navigationContext }) => {
     () => products.find((product) => product.id === form.productId),
     [products, form.productId]
   );
+  const selectedCustomer = useMemo(
+    () => customers.find((customer) => customer.id === form.customerId),
+    [customers, form.customerId]
+  );
+  const customerAudience = selectedCustomer?.audience_type ||
+    (form.customerType === 'kid' ? 'kids' : form.customerGender === 'female' ? 'women' : form.customerGender === 'male' ? 'men' : 'all');
+  const visibleServices = useMemo(
+    () => services.filter((service) =>
+      customerAudience === 'all'
+      || service.audience_type === 'all'
+      || service.audience_type === customerAudience
+    ),
+    [services, customerAudience]
+  );
   const selectedVariant = useMemo(
     () => productVariants.find((variant) => variant.id === form.variantId),
     [productVariants, form.variantId]
@@ -88,9 +105,10 @@ const SalesPoint = ({ session, navigationContext }) => {
     () => {
       const query = customerSearch.replace(/\D/g, '');
       if (!query) return [];
-      return customers.filter((customer) =>
-        String(customer.phone || '').replace(/\D/g, '').includes(query)
-      );
+      return customers.filter((customer) => {
+        const phone = String(customer.phone || '').replace(/\D/g, '');
+        return query.length >= 10 ? phone === query : phone.includes(query);
+      });
     },
     [customers, customerSearch]
   );
@@ -358,17 +376,21 @@ const SalesPoint = ({ session, navigationContext }) => {
     const normalized = phone.replace(/\D/g, '');
     if (normalized.length < 6) return;
 
-    const existing = customers.find((customer) => {
+    const matching = customers.filter((customer) => {
       const existingPhone = String(customer.phone || '').replace(/\D/g, '');
       return existingPhone === normalized;
     });
 
-    if (existing) {
+    if (matching.length === 1) {
+      const existing = matching[0];
       setForm((current) => ({
         ...current,
         customerId: existing.id,
         customerName: existing.name,
-        customerPhone: existing.phone || phone
+        customerPhone: existing.phone || phone,
+        customerType: existing.customer_type || 'adult',
+        customerGender: existing.gender || '',
+        customerParentName: existing.parent_name || ''
       }));
       setCustomerSearch(existing.phone || phone);
     }
@@ -443,8 +465,34 @@ const SalesPoint = ({ session, navigationContext }) => {
       }
 
       const invoiceNumber = `VAL-${toLocalInputValue(new Date()).slice(0, 10).replaceAll('-', '')}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+      let customerId = form.customerId || null;
+      if (!customerId && isNewCustomer) {
+        const audience = form.customerType === 'kid'
+          ? 'kids'
+          : form.customerGender === 'female'
+            ? 'women'
+            : form.customerGender === 'male'
+              ? 'men'
+              : 'all';
+        const { data: createdCustomer, error: customerError } = await supabase
+          .from('customers')
+          .insert({
+            user_id: userId,
+            name: form.customerName.trim(),
+            phone: form.customerPhone.trim(),
+            status: 'active',
+            customer_type: form.customerType,
+            gender: form.customerType === 'adult' && form.customerGender ? form.customerGender : null,
+            parent_name: form.customerType === 'kid' ? form.customerParentName.trim() : null,
+            audience_type: audience
+          })
+          .select('id')
+          .single();
+        if (customerError) throw customerError;
+        customerId = createdCustomer.id;
+      }
       const { data: saleId, error: saleError } = await supabase.rpc('record_salon_cart_sale', {
-        p_customer_id: form.customerId || null,
+        p_customer_id: customerId,
         p_customer_name: form.customerName.trim() || null,
         p_customer_phone: form.customerPhone.trim(),
         p_stylist_id: form.stylistId,
@@ -649,14 +697,20 @@ const SalesPoint = ({ session, navigationContext }) => {
                             ...current,
                             customerId: customer.id,
                             customerName: customer.name,
-                            customerPhone: customer.phone || ''
+                            customerPhone: customer.phone || '',
+                            customerType: customer.customer_type || 'adult',
+                            customerGender: customer.gender || '',
+                            customerParentName: customer.parent_name || ''
                           }));
                           setCustomerSearch(customer.phone || '');
                         }}
                         className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-background"
                       >
                         <span className="font-medium">{customer.name}</span>
-                        <span className="ml-2 text-foreground/50">{customer.phone}</span>
+                        <span className="ml-2 text-foreground/50">
+                          {customer.phone}
+                          {customer.parent_name ? ` · Parent: ${customer.parent_name}` : ''}
+                        </span>
                       </button>
                     ))}
                     <button type="button" onClick={() => setIsNewCustomer(true)} className="mt-1 w-full rounded-lg border-t border-border px-3 py-2 text-left text-sm font-medium text-primary hover:bg-background">
@@ -681,6 +735,21 @@ const SalesPoint = ({ session, navigationContext }) => {
                   <span className="mb-2 block text-sm font-medium">Customer name</span>
                   <input value={form.customerName} onChange={(event) => update('customerName', event.target.value)} required className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
                 </label>
+                <label>
+                  <span className="mb-2 block text-sm font-medium">Profile type</span>
+                  <CustomSelect value={form.customerType} onChange={(value) => update('customerType', value)} options={[{ value: 'adult', label: 'Adult' }, { value: 'kid', label: 'Kid / Child' }]} />
+                </label>
+                {form.customerType === 'kid' ? (
+                  <label>
+                    <span className="mb-2 block text-sm font-medium">Parent name</span>
+                    <input value={form.customerParentName} onChange={(event) => update('customerParentName', event.target.value)} required className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
+                  </label>
+                ) : (
+                  <label>
+                    <span className="mb-2 block text-sm font-medium">Gender</span>
+                    <CustomSelect value={form.customerGender} onChange={(value) => update('customerGender', value)} placeholder="Select gender" options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }, { value: 'other', label: 'Other / Not specified' }]} />
+                  </label>
+                )}
               </>
             )}
 
@@ -735,7 +804,7 @@ const SalesPoint = ({ session, navigationContext }) => {
                   value={form.serviceId}
                   onChange={(value) => update('serviceId', value)}
                   placeholder="Select a service"
-                  options={services.map((service) => ({
+                  options={visibleServices.map((service) => ({
                     value: service.id,
                     label: `${service.name} — ${formatINR(service.price_cents)}`
                   }))}
